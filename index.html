@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HLD Agent Platform – How it works (interactive simulator)</title>
+<style>
+:root{--bg:#eef2f6;--panel:#fff;--ink:#14213d;--mute:#5b6b82;--line:#d5dde6;--you:#5b4b8a;--plat:#0b7a75;--lib:#b45309;--agent:#2459c3;--soft:#f6f8fb}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1624;--panel:#18223a;--ink:#e8edf6;--mute:#9db0cc;--line:#2c3a58;--soft:#121b2f;--you:#a99bdb;--plat:#4fc3bb;--lib:#f0a24f;--agent:#7ba4f5}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:clamp(1.6rem,3.4vw,2.3rem);line-height:1.15;margin:0 0 8px;font-weight:650}
+.lede{max-width:70ch;color:var(--mute);margin:0 0 22px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:16px}
+.tabs{display:flex;gap:6px}
+button,input{font:inherit;color:inherit}
+.tab,.btn,.chip{border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:7px 13px;cursor:pointer}
+.tab[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.go{background:var(--plat);border-color:var(--plat);color:#fff;font-weight:600}
+.btn:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--agent);outline-offset:2px}
+label.sw{display:flex;gap:7px;align-items:center;font-size:.92rem;cursor:pointer}
+.in{flex:1 1 280px;border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:8px 11px;min-width:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:-6px 0 16px}
+.chip{font-size:.85rem;padding:4px 10px}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px 14px 18px;margin-bottom:16px}
+.track{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.node{border:2px solid var(--line);border-radius:12px;padding:12px 10px;text-align:center;background:var(--soft);transition:border-color .3s,box-shadow .3s,opacity .3s}
+.node b{display:block;font-size:.98rem}
+.node small{color:var(--mute);display:block;line-height:1.3;margin-top:3px}
+.node.on{box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 22%,transparent);border-color:var(--c)}
+.node.off{opacity:.38}
+.n0{--c:var(--you)}.n1{--c:var(--plat)}.n2{--c:var(--lib)}.n3{--c:var(--agent)}
+.node i{font-style:normal;font-size:1.5rem;display:block}
+.rail{position:relative;height:46px;margin-top:6px}
+.rail:before{content:"";position:absolute;left:12.5%;right:12.5%;top:22px;border-top:2px dashed var(--line)}
+.pkt{position:absolute;top:8px;left:12.5%;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:20px;padding:4px 12px;font-size:.8rem;white-space:nowrap;max-width:46vw;overflow:hidden;text-overflow:ellipsis;opacity:0}
+.pkt.show{opacity:1}
+.steps{display:flex;gap:6px;margin:10px 0 0;flex-wrap:wrap}
+.dot{flex:1 1 0;min-width:28px;height:8px;border-radius:5px;background:var(--line);border:0;padding:0;cursor:pointer}
+.dot.done{background:var(--plat)}.dot.cur{background:var(--ink)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:820px){.grid{grid-template-columns:1fr}.track{grid-template-columns:repeat(2,1fr)}.rail{display:none}.pkt{display:none}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.card h2{margin:0 0 6px;font-size:1.15rem}
+.who{display:inline-block;font-size:.82rem;font-weight:600;border-radius:6px;padding:2px 9px;color:#fff;margin-bottom:8px}
+.plain{margin:0 0 12px}
+details{border-top:1px solid var(--line);padding-top:10px;color:var(--mute);font-size:.92rem}
+summary{cursor:pointer;color:var(--ink);font-weight:600}
+pre{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:8px 0;overflow-x:auto;font:.84rem/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-word}
+.hit{margin:8px 0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--soft);font-size:.9rem}
+.hit .bar2{height:6px;background:var(--line);border-radius:4px;margin:5px 0}
+.hit .bar2 span{display:block;height:100%;background:var(--lib);border-radius:4px}
+.hit small{color:var(--mute)}
+.ans{border-left:4px solid var(--agent);padding:8px 12px;background:var(--soft);border-radius:0 8px 8px 0}
+.tag{display:inline-block;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:1px 8px;font-size:.82rem;margin:2px 4px 2px 0}
+table{border-collapse:collapse;width:100%;font-size:.9rem}td,th{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left}
+.ctrl{display:flex;gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap}
+.note{font-size:.85rem;color:var(--mute);margin-top:22px}
+.biz{margin-top:16px}.biz ul{margin:6px 0 0;padding-left:20px}.biz li{margin:5px 0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>How the HLD Agent Platform answers a question</h1>
+<p class="lede">A company keeps its High-Level Design (HLD) documents in many places. This platform lets anyone ask a plain-English question and get an answer grounded in those documents. Step through the two journeys below: asking a question, and adding a new document. Everything here runs in your browser with sample data.</p>
+
+<div class="bar">
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="t-ask" aria-selected="true">Ask a question</button>
+    <button class="tab" role="tab" id="t-up" aria-selected="false">Add a document</button>
+  </div>
+  <label class="sw" id="sw1"><input type="checkbox" id="cfg" checked> Agent connected (secret set)</label>
+  <label class="sw" id="sw2"><input type="checkbox" id="ctx" checked> Add local search results to prompt</label>
+</div>
+<div class="bar" style="margin-top:-6px">
+  <input class="in" id="inp" aria-label="Input" autocomplete="off">
+  <button class="btn go" id="run">Start simulation</button>
+</div>
+<div class="chips" id="chips"></div>
+
+<div class="stage">
+  <div class="track" id="track"></div>
+  <div class="rail"><div class="pkt" id="pkt"></div></div>
+  <div class="steps" id="dots"></div>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <span class="who" id="who"></span>
+    <h2 id="ttl"></h2>
+    <p class="plain" id="plain"></p>
+    <details><summary>Under the hood (for technical readers)</summary><div id="tech"></div></details>
+    <div class="ctrl">
+      <button class="btn" id="prev">Back</button>
+      <button class="btn go" id="next">Next step</button>
+      <button class="btn" id="play">Auto-play</button>
+      <span id="cnt" style="color:var(--mute);font-size:.9rem"></span>
+    </div>
+  </div>
+  <div class="card"><h2 id="ph">What is moving right now</h2><div id="pay"></div></div>
+</div>
+
+<div class="card biz">
+  <h2>Why a business should care</h2>
+  <ul>
+    <li><b>One place to ask.</b> Architects, analysts and new joiners stop hunting through folders and ask in plain language.</li>
+    <li><b>Two safety nets.</b> A local library of every uploaded HLD gives instant, traceable keyword matches; the Microsoft 365 Copilot agent adds the reasoning over your SharePoint content.</li>
+    <li><b>Effort estimates on demand.</b> Ask "how much effort…" and get work items, best/likely/worst-case person-days, a total and a range, grounded in the HLDs.</li>
+    <li><b>Auditable.</b> Every question, answer, source list and response time is logged.</li>
+    <li><b>Low setup effort.</b> The only setting you must supply is the Copilot Studio Direct Line secret, which stays on the server and never reaches the browser.</li>
+    <li><b>Ready to grow.</b> The data model already reserves space for AI embeddings, so smarter meaning-based search can be added later without redesign.</li>
+  </ul>
+</div>
+<p class="note">Simulation notes: documents, scores and the agent's answer are illustrative. Real answers come from your own Copilot Studio agent. Search scoring here uses the same BM25 idea as the platform.</p>
+</div>
+
+<script>
+const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const CORPUS=[
+{f:'Ordering_Service_HLD_v2.1.docx',sec:'Overview',t:'The Ordering Service receives orders from the web channel and validates customer, price and stock before accepting them.'},
+{f:'Ordering_Service_HLD_v2.1.docx',sec:'Payment failure handling',t:'When the payment gateway declines a charge the order moves to PAYMENT_PENDING. The service retries three times with exponential backoff, then notifies the customer and releases reserved stock.'},
+{f:'API_Gateway_Auth_HLD_v1.4.pdf',sec:'Authentication',t:'All API calls pass through the gateway, which validates OAuth2 tokens issued by the identity provider before routing requests to services.'},
+{f:'API_Gateway_Auth_HLD_v1.4.pdf',sec:'Rate limiting',t:'The gateway limits each client to 600 requests per minute and returns HTTP 429 when the limit is exceeded.'},
+{f:'Inventory_WMS_HLD_v3.0.md',sec:'Stock synchronisation',t:'Inventory levels sync from the warehouse system to the Ordering Service every five minutes through an event queue. Stock is reserved when an order is accepted.'},
+{f:'Inventory_WMS_HLD_v3.0.md',sec:'Reservation release',t:'Reserved stock is released automatically if payment is not completed within thirty minutes.'}];
+const EST=/\b(effort|estimate[sd]?|estimation|how long|how much (time|work)|person[- ]?days?|story points?|sizing)\b/i;
+const MOCK=[['Impact analysis & design','Architect',1,2,3],['Build integration','Developer',3,5,10],['Test & regression','QA',2,3,5],['Release & monitoring','DevOps',1,1,2]];
+function pert(){const r=MOCK.map(([t,ro,o,m,p])=>({t,ro,o,m,p,e:(o+4*m+p)/6,sd:(p-o)/6}));const E=r.reduce((a,x)=>a+x.e,0),SD=Math.sqrt(r.reduce((a,x)=>a+x.sd*x.sd,0));return{r,E,SD}}
+function estTable(){const{r,E,SD}=pert();return'<table><tr><th>Work item</th><th>Role</th><th>Best</th><th>Likely</th><th>Worst</th><th>Expected</th></tr>'+r.map(x=>`<tr><td>${x.t}</td><td>${x.ro}</td><td>${x.o}</td><td>${x.m}</td><td>${x.p}</td><td><b>${x.e.toFixed(1)}</b></td></tr>`).join('')+`</table><div class="ans"><b>${E.toFixed(1)} person-days</b> (likely range ${Math.max(0,E-SD).toFixed(1)}–${(E+SD).toFixed(1)})<br><small>Illustrative numbers: your agent supplies the real ones.</small></div>`}
+const tok=s=>(s.toLowerCase().match(/[a-z0-9_]+/g)||[]);
+function search(q,k=5){const D=CORPUS.map(c=>tok(c.t)),N=D.length,avg=D.reduce((a,d)=>a+d.length,0)/N,qt=[...new Set(tok(q))];
+ const sc=D.map(d=>{let s=0;for(const w of qt){const tf=d.filter(x=>x===w).length;if(!tf)continue;const n=D.filter(x=>x.includes(w)).length,idf=Math.log((N-n+.5)/(n+.5)+1);s+=idf*tf*2.5/(tf+1.5*(.25+.75*d.length/avg))}return s});
+ return sc.map((s,i)=>({...CORPUS[i],s})).filter(h=>h.s>0).sort((a,b)=>b.s-a.s).slice(0,k)}
+function meta(fn){const name=fn.replace(/\.[^.]+$/,''),lo=name.toLowerCase(),vm=name.match(/(?:v|version[_\s-]?)(\d+(?:\.\d+)*)/i);
+ const kws=["ordering","order","payment","billing","inventory","catalog","customer","onboarding","fulfillment","shipping","soa","api","gateway","auth","identity","notification","crm","erp","oms","wms","pricing","fraud","invoice","subscription"];
+ const comp=kws.find(k=>lo.includes(k))||null;let sys=null;
+ if(lo.includes('soa'))sys='SOA';else if(/oms|order/.test(lo))sys='Order Management';else if(/crm|customer|onboarding/.test(lo))sys='CRM';else if(/billing|payment/.test(lo))sys='Billing & Payments';else if(/inventory|wms/.test(lo))sys='Inventory / WMS';
+ return{title:name.replace(/[_-]/g,' '),version:vm?vm[1]:null,component:comp,system:sys}}
+
+const NODES=[['🧑‍💼','You (browser chat)','Asks questions, uploads files'],['⚙️','Platform backend','Coordinates everything'],['📚','Local library','Documents, chunks, keyword search'],['🤖','Microsoft 365 Copilot agent','Reads SharePoint, writes answers']];
+const S={mode:'ask',step:0,timer:null,q:'How does the ordering service handle payment failures?',fn:'Ordering_Service_HLD_v2.1.docx'};
+const Q=['How much effort to add a new payment method?','How does the ordering service handle payment failures?','How are API calls authenticated?','How often does inventory sync with the warehouse?','What is the rate limit?'];
+const FN=['Ordering_Service_HLD_v2.1.docx','Billing_Payment_HLD_v1.0.pdf','CRM_Customer_Onboarding_v4.2.md'];
+
+function steps(){
+ const cfg=$('#cfg').checked,ctx=$('#ctx').checked;
+ if(S.mode==='ask'){
+  const q=S.q.trim()||'(empty question)',hits=ctx?search(q):[],est=EST.test(q),top=hits.slice(0,5),best=search(q,1)[0];
+  const base=top.length?`Local knowledge base context (use if relevant):\n`+top.map((h,i)=>`[${i+1}] ${h.f} ${h.sec}\n${h.t.slice(0,300)}`).join('\n\n')+`\n\nUser question: ${q}`:q;
+  const prompt=est?'You are estimating engineering effort from the HLDs. Reply with: Summary, Impacted components, Work breakdown (no numbers), Assumptions and risks, Confidence, then ONE line ESTIMATE_JSON with person-days per item.\n\n'+base:base;
+  const ans=best?`Based on ${best.f}, section "${best.sec}": ${best.t}`:`I could not find this in the HLD documents I can access. Try rephrasing or upload the relevant HLD.`;
+  const srcs=[...new Set([...(best?[best.f]:[]),...hits.map(h=>h.f)])];
+  const A=[
+  {a:[0],from:0,to:1,lbl:'Your question',who:0,ttl:'You ask a question',plain:'Someone types a question in the chat window, exactly as they would ask a colleague.',tech:'Browser calls <code>POST /api/chat</code> with the question, optional session and user ids, and <code>include_local_context</code> (default true).',pay:`<pre>${esc(JSON.stringify({question:q,include_local_context:ctx},null,2))}</pre>`},
+  {a:[1],from:1,to:1,lbl:'Checking setup',who:1,ttl:cfg?'Platform checks the agent is connected':'Platform finds the agent is not connected',plain:cfg?'The platform confirms the secret key for the Microsoft 365 agent is present. Without it, nothing can be answered.':'The secret key for the Microsoft 365 agent is missing, so the platform stops and tells the user exactly how to fix it. No question is sent anywhere.',tech:'<code>agent.is_configured</code> is false when <code>M365_DIRECT_LINE_SECRET</code> is empty or still the placeholder value. The response has <code>success=false</code>.',pay:cfg?'<span class="tag">Secret present ✔</span><br>The secret is read from the server\'s .env file and is never sent to the browser.':'<div class="ans">M365 Agent is not configured. Set M365_DIRECT_LINE_SECRET in your .env file (Copilot Studio → Channels → Web → Direct Line Secret).</div>'}];
+  if(!cfg){A.push({a:[1,0],from:1,to:0,lbl:'Setup message',who:1,ttl:'You see a clear setup message',plain:'Instead of a confusing error, the user is told what is missing and where to find it.',tech:'Returned as a normal chat response so the UI can show it inline.',pay:'<div class="ans">M365 Agent is not configured. Set M365_DIRECT_LINE_SECRET in your .env file…</div>'});return A}
+  A.push(ctx?{a:[1,2],from:1,to:2,lbl:'Search the library',who:2,ttl:'The local library finds the most relevant passages',plain:'Every uploaded document was cut into small sections. The library scores each section against your words, like a very fast keyword search, and keeps the best matches.',tech:'BM25 (rank-bm25) over all chunks, optional filters for system and component, top-k from <code>DEFAULT_TOP_K</code> (8). Only scores above zero are kept.',pay:hits.length?hits.map(h=>`<div class="hit"><b>${esc(h.f)}</b> – ${esc(h.sec)}<div class="bar2"><span style="width:${Math.min(100,h.s/hits[0].s*100)}%"></span></div><small>score ${h.s.toFixed(2)}</small></div>`).join(''):'No section matched these words. The question still goes to the agent.'}:{a:[1],from:1,to:1,lbl:'Skipping search',who:1,ttl:'Local search is skipped',plain:'The "add local search results" option is off, so the question goes to the agent as typed.',tech:'<code>include_local_context=false</code> → no <code>hybrid_search</code> call.',pay:'<span class="tag">No local hits</span>'});
+  A.push({a:[1],from:1,to:1,lbl:'Writing the prompt',who:1,ttl:est?'Platform wraps your question in an estimation brief':top.length?'Platform adds the best passages to your question':'Platform keeps the question as is',plain:top.length?'To help the agent, the platform attaches up to five short excerpts from the local library in front of your question.':'There are no excerpts to attach, so only your question is sent.',tech:'<code>build_augmented_question()</code> prepends up to 5 hits (300-character previews) with filename, version and section.',pay:`<pre>${esc(prompt)}</pre>`},
+  {a:[1,3],from:1,to:3,lbl:'Prompt via Direct Line',who:1,ttl:'The prompt is sent to the Copilot agent',plain:'The platform opens a conversation with your Microsoft 365 Copilot Studio agent and sends the prompt. It then waits for the reply, retrying automatically if the network hiccups.',tech:'Direct Line v3: <code>POST /conversations</code>, <code>POST …/activities</code>, then poll <code>GET …/activities</code> every 1 s for up to 50 s. 3 retries with exponential backoff; 90 s HTTP timeout.',pay:'<table><tr><td>1</td><td>Start conversation</td></tr><tr><td>2</td><td>Send message as user</td></tr><tr><td>3</td><td>Poll until agent replies</td></tr></table>'},
+  {a:[3],from:3,to:3,lbl:'Agent thinking',who:3,ttl:'The agent reasons over your SharePoint content',plain:'This is where the intelligence lives. The Copilot agent searches your company\'s SharePoint, understands the question and writes the answer. The platform does not do this part.',tech:'All semantic reasoning stays in Copilot Studio. Local excerpts are only extra hints.',pay:`<div class="ans"><small>Simulated agent reply</small><br>${esc(ans)}</div>${est?'<pre>ESTIMATE_JSON: '+esc(JSON.stringify(MOCK.map(([t,ro,o,m,p])=>({task:t,role:ro,optimistic:o,likely:m,pessimistic:p}))))+'</pre>':''}`},
+  ...(est?[{a:[1],from:1,to:1,lbl:'Calculating',who:1,ttl:'Platform does the maths',plain:'The agent proposes work items with best, likely and worst-case days. The platform, not the AI, calculates the totals so they are always consistent: expected = (best + 4 × likely + worst) ÷ 6.',tech:'<code>estimator.parse_estimate()</code> strips the ESTIMATE_JSON line, validates numbers, computes PERT per item, the total, a ±1 standard-deviation range and by-role totals. Team size adds an elapsed-weeks figure.',pay:estTable()}]:[]),
+  {a:[3,1],from:3,to:1,lbl:'Answer returns',who:1,ttl:'Platform packages and records the answer',plain:'The platform pulls out which documents were mentioned, adds the local matches, and stores question, answer, sources and timing in an audit log.',tech:'<code>extract_sources()</code> regex finds filenames; merged with local hit filenames; saved to <code>query_logs</code> with latency_ms.',pay:'Sources found:<br>'+(srcs.length?srcs.map(s=>`<span class="tag">${esc(s)}</span>`).join(''):'<span class="tag">none</span>')+'<br><br><span class="tag">Saved to audit log</span>'},
+  {a:[1,0],from:1,to:0,lbl:'Answer + sources',who:0,ttl:'You read the answer with its sources',plain:'The chat shows the answer, the documents it relates to, the local matches and how long it took. You can open the cited documents to verify.',tech:'<code>ChatResponse</code>: answer, sources, local_hits, conversation_id, query_id, latency_ms.',pay:`<div class="ans">${esc(ans)}</div>${est?estTable():''}<p>Sources: ${srcs.map(s=>`<span class="tag">${esc(s)}</span>`).join('')||'–'}</p>`});
+  return A}
+ const m=meta(S.fn),ext=(S.fn.split('.').pop()||'').toLowerCase();
+ const ex={pdf:'Reads each page with pypdf',docx:'Reads paragraphs with python-docx',doc:'Reads paragraphs with python-docx',md:'Reads as plain text',txt:'Reads as plain text'}[ext]||'Unsupported type: stored, but not searchable';
+ return[
+ {a:[0],from:0,to:1,lbl:S.fn,who:0,ttl:'You upload an HLD document',plain:'A user drops a PDF, Word, Markdown or text file into the platform. They may optionally add title, version, system and component.',tech:'<code>POST /api/documents/upload</code> multipart form.',pay:`<pre>${esc(S.fn)}\n(optional: title, version, system, component)</pre>`},
+ {a:[1],from:1,to:1,lbl:'Saving file',who:1,ttl:'Platform saves the file',plain:'The platform checks the file type and size, cleans the file name, and ignores exact duplicates. Then the original is stored safely so it can always be re-read later.',tech:'Extension whitelist, <code>MAX_UPLOAD_MB</code> cap, sanitised name, SHA-256 duplicate check; stored in <code>DOCUMENTS_DIR</code> under a unique prefix.',pay:`<span class="tag">data/documents/${esc(S.fn)}</span>`},
+ {a:[1],from:1,to:1,lbl:'Reading text',who:1,ttl:'Platform extracts the text',plain:'The text is pulled out of the file so it can be searched. Different file types are read in different ways.',tech:'<code>text_extractor.extract_text()</code>.',pay:`<b>${esc(ex)}</b><table><tr><td>.pdf</td><td>pypdf</td></tr><tr><td>.docx</td><td>python-docx</td></tr><tr><td>.md / .txt</td><td>plain text</td></tr></table>`},
+ {a:[1],from:1,to:1,lbl:'Reading the name',who:1,ttl:'Platform labels the document from its file name',plain:'Version, system and component are guessed from the name, so a good naming convention saves effort. Edit the file name above to see how labels change.',tech:'<code>extract_metadata_from_filename()</code> – regex for version, keyword list for component, rules for system. Form values override guesses.',pay:`<table><tr><td>Title</td><td>${esc(m.title)}</td></tr><tr><td>Version</td><td>${m.version||'<i>not found</i>'}</td></tr><tr><td>Component</td><td>${m.component||'<i>not found</i>'}</td></tr><tr><td>System</td><td>${m.system||'<i>not found</i>'}</td></tr></table>`},
+ {a:[2],from:1,to:2,lbl:'Sections',who:2,ttl:'The document is cut into sections',plain:'Long documents are split at headings into small pieces of about 1,100 characters, with a little overlap so no idea is cut in half.',tech:'<code>section_aware_chunk()</code> – chunk_size 1100, overlap 200, heading-aware.',pay:CORPUS.slice(0,2).map((c,i)=>`<div class="hit"><b>Chunk ${i+1}</b> – ${esc(c.sec)}<br><small>${esc(c.t.slice(0,90))}…</small></div>`).join('')},
+ {a:[2],from:2,to:2,lbl:'Saving records',who:2,ttl:'Document and sections are stored in the registry',plain:'One record for the document and one per section are saved, together with a fingerprint of the file. A blank slot is kept for AI "meaning" vectors to be added in future.',tech:'Tables <code>documents</code> and <code>document_chunks</code> (SQLite). SHA-256 checksum; <code>embedding</code> and <code>embedding_norm</code> columns reserved.',pay:'<table><tr><td>documents</td><td>1 row + checksum</td></tr><tr><td>document_chunks</td><td>1 row per section</td></tr><tr><td>embedding</td><td><i>reserved (empty)</i></td></tr></table>'},
+ {a:[2],from:2,to:0,lbl:'Ready to search',who:2,ttl:'The search index is refreshed',plain:'The keyword index is rebuilt, so this document can be found by the very next question. Done.',tech:'<code>rebuild_bm25()</code> over all chunks. Response returns doc_id, version, system, component, chunk_count.',pay:`<div class="ans">Document registered and indexed.<br><span class="tag">version ${m.version||'–'}</span><span class="tag">${esc(m.system||'system –')}</span></div>`}]}
+
+const WHO=['You','Platform','Local library','Copilot agent'],COL=['--you','--plat','--lib','--agent'];
+function draw(){
+ const A=steps(),i=Math.min(S.step,A.length-1),st=A[i];S.step=i;
+ $('#track').innerHTML=NODES.map((n,k)=>`<div class="node n${k} ${st.a.includes(k)?'on':''} ${S.mode==='up'&&k===3?'off':''}"><i>${n[0]}</i><b>${n[1]}</b><small>${S.mode==='up'&&k===3?'Not used when uploading':n[2]}</small></div>`).join('');
+ $('#dots').innerHTML=A.map((_,k)=>`<button class="dot ${k<i?'done':''} ${k===i?'cur':''}" data-k="${k}" aria-label="Go to step ${k+1}"></button>`).join('');
+ $('#who').textContent=WHO[st.who];$('#who').style.background=`var(${COL[st.who]})`;
+ $('#ttl').textContent=st.ttl;$('#plain').textContent=st.plain;$('#tech').innerHTML=st.tech;$('#pay').innerHTML=st.pay;
+ $('#cnt').textContent=`Step ${i+1} of ${A.length}`;$('#prev').disabled=i===0;$('#next').disabled=i===A.length-1;
+ const p=$('#pkt'),pos=k=>(12.5+k*25)+'%';p.textContent=st.lbl;p.style.transition='none';p.style.left=pos(st.from);p.classList.add('show');void p.offsetWidth;
+ p.style.transition='left .9s ease';p.style.left=pos(st.to);
+ document.querySelectorAll('.dot').forEach(d=>d.onclick=()=>{S.step=+d.dataset.k;draw()});
+}
+function stop(){clearInterval(S.timer);S.timer=null;$('#play').textContent='Auto-play'}
+function setMode(m){stop();S.mode=m;S.step=0;$('#t-ask').setAttribute('aria-selected',m==='ask');$('#t-up').setAttribute('aria-selected',m==='up');
+ $('#inp').value=m==='ask'?S.q:S.fn;$('#inp').setAttribute('aria-label',m==='ask'?'Your question':'File name');$('#sw1').style.display=m==='ask'?'':'none';$('#sw2').style.display=m==='ask'?'':'none';
+ $('#chips').innerHTML=(m==='ask'?Q:FN).map(t=>`<button class="chip">${esc(t)}</button>`).join('');
+ document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{$('#inp').value=c.textContent;sync();S.step=0;draw()});draw()}
+function sync(){if(S.mode==='ask')S.q=$('#inp').value;else S.fn=$('#inp').value||'Untitled.pdf'}
+$('#t-ask').onclick=()=>setMode('ask');$('#t-up').onclick=()=>setMode('up');
+$('#inp').oninput=()=>{sync();draw()};
+$('#cfg').onchange=$('#ctx').onchange=()=>{S.step=0;draw()};
+$('#run').onclick=()=>{stop();sync();S.step=0;draw()};
+$('#next').onclick=()=>{S.step++;draw()};$('#prev').onclick=()=>{S.step--;draw()};
+$('#play').onclick=()=>{if(S.timer){stop();return}$('#play').textContent='Pause';
+ if(S.step>=steps().length-1)S.step=0;draw();S.timer=setInterval(()=>{if(S.step>=steps().length-1){stop();return}S.step++;draw()},3200)};
+setMode('ask');
+</script>
+</body>
+</html>
