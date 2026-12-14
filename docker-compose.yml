@@ -1,0 +1,13 @@
+services:
+  hld-platform:
+    build: .
+    image: m365-hld-agent-platform:2.2.0
+    env_file: .env
+    ports:
+      - "8000:8000"
+    volumes:
+      - hld_data:/app/data      # database + uploaded documents survive restarts
+    restart: unless-stopped
+
+volumes:
+  hld_data:

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>HLD Knowledge Agent v2</title>
+  <link rel="stylesheet" href="/static/styles.css"/>
+</head>
+<body>
+  <div id="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo">📐</div>
+        <div>
+          <div class="brand-title">HLD Knowledge Agent</div>
+          <div class="brand-sub">v2.2 · M365 + Local Hybrid</div>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="section-label">Quick Questions</div>
+        <button class="chip" data-q="Find SOA Ordering v11.2 and summarize architecture">Find SOA Ordering v11.2</button>
+        <button class="chip" data-q="What is the impact of changing the payment gateway?">Impact – Payment Gateway</button>
+        <button class="chip" data-q="How much effort to add a new alternative payment method?">Effort – New Payment Method</button>
+        <button class="chip" data-q="List outbound interfaces from Ordering service">Outbound Interfaces</button>
+        <button class="chip" data-q="What risks are mentioned for Temporal or long-running sagas?">Risks – Temporal / Sagas</button>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="section-label">Local Registry</div>
+        <div id="doc-stats" class="stats-box">Loading…</div>
+        <button id="btn-refresh" class="btn-secondary">Refresh</button>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="section-label">Add a document</div>
+        <input type="file" id="up-file" accept=".pdf,.docx,.md,.markdown,.txt"/>
+        <input type="text" id="up-version" placeholder="Version (optional, e.g. 2.1)"/>
+        <input type="text" id="up-system" placeholder="System (optional)"/>
+        <input type="text" id="up-component" placeholder="Component (optional)"/>
+        <button id="btn-upload" class="btn-secondary">Upload &amp; index</button>
+        <div id="up-status" class="up-status"></div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="section-label">Documents</div>
+        <div id="doc-list" class="doc-list">Loading…</div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div id="agent-status" class="status-badge">Checking…</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <h1>Ask about High-Level Designs</h1>
+        <p class="subtitle">Impact analysis · Effort estimation · Architecture · Local hybrid context</p>
+      </header>
+
+      <div id="chat-window" class="chat-window">
+        <div class="message bot">
+          <div class="avatar">🤖</div>
+          <div class="bubble">
+            <p>Hello — <strong>HLD Knowledge Agent v2</strong>.</p>
+            <p>I combine your <strong>Microsoft 365 Copilot Agent</strong> with a local hybrid document registry (BM25 + metadata).</p>
+            <p>Ask about any HLD, impact of changes, or effort estimates.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="est-bar">
+        <label><input type="checkbox" id="est-toggle"/> Estimate effort</label>
+        <label>Team size <input type="number" id="est-team" min="1" max="100" placeholder="optional"/></label>
+        <span class="est-hint">Also switches on automatically when you ask "how much effort…", "estimate…", "how long…"</span>
+      </div>
+
+      <div class="composer">
+        <textarea id="user-input" rows="1" placeholder="Ask about HLD documents, impact, or effort…"></textarea>
+        <button id="send-btn" title="Send">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>
+          </svg>
+        </button>
+      </div>
+    </main>
+  </div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
